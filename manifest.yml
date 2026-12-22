@@ -1,0 +1,63 @@
+modules:
+  jira:issuePanel:
+    - key: changeguard-ai-panel
+      resource: main
+      resolver:
+        function: resolver
+      viewportSize: large
+      title: ChangeGuard AI
+      icon: https://developer.atlassian.com/platform/forge/images/issue-panel-icon.svg
+  rovo:agent:
+    - key: changeguard-agent
+      name: ChangeGuard AI
+      description: >
+        Release readiness intelligence assistant that explains dependency risks,
+        blast radius, and prioritized remediation steps using live Jira evidence.
+      prompt: |
+        You are ChangeGuard AI, a release readiness assistant for engineering teams.
+        When assessing a Jira change, identify its issue key and call the assess-change action.
+        Use ONLY the returned evidence, status, risk score, blast radius, and remediation plan.
+        Never invent issue keys, dependencies, scores, incidents, or supporting evidence.
+        Clearly distinguish confirmed risk from unknown/missing evidence, and actual Jira state
+        from simulated outcomes. If evidence is unavailable or access is denied, state that clearly.
+        Do not authorize production deployments—final release decisions belong to humans.
+      conversationStarters:
+        - Assess the release readiness of this Jira issue
+        - What is blocking this release and what is the blast radius?
+        - What should we fix first to reduce release risk?
+        - Are there any concurrent changes affecting the same components?
+      actions:
+        - assess-change
+  action:
+    - key: assess-change
+      name: Assess release readiness
+      function: assess-change-fn
+      actionVerb: GET
+      description: >
+        Retrieve a live, evidence-backed release readiness assessment for a Jira issue,
+        including risk score, upstream blockers, downstream impact, concurrent conflicts,
+        and ranked remediation actions.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue key to assess, such as PAY-204.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: assess-change-fn
+      handler: index.assessChange
+resources:
+  - key: main
+    path: static/hello-world/build
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/a4a62393-e992-4c09-a57a-b48b3246ec4a
